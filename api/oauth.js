@@ -82,7 +82,11 @@ export default async function handler(req, res) {
       headers,
       body: cfg.auth === "basic" ? undefined : params,
     });
-    const data = await r.json();
+    // Providers aren't consistent: Enphase returns plain text on errors, JSON on success.
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch { data = { error: "provider_error", detail: text.slice(0, 300) }; }
     if (!r.ok) return res.status(r.status).json(data);
     // Enphase: also hand the app its api_key for direct (device-local) data calls.
     if (provider === "enphase" && cfg.apiKey()) data.api_key = cfg.apiKey();
